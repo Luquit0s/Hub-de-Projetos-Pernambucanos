@@ -134,3 +134,4 @@ Todas as rotas abaixo usam o prefixo `http://127.0.0.1:8000/api/`.
 
 O frontend deve enviar o access token no cabeçalho `Authorization: Bearer <token>`.
 As origens permitidas para CORS são configuradas por `CORS_ALLOWED_ORIGINS` no `.env`.
+
