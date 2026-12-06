@@ -409,3 +409,7 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.btn-novo{background:#181818;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none}
+.btn-novo:hover{background:#5b45d6}
+.projeto-card{transition:transform .15s,box-shadow .2s}.projeto-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.nav-item:hover{background:rgba(255,255,255,.6)}

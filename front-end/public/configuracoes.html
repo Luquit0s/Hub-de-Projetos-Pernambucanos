@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<title>Configurações</title>
+</head>
+<body>
+<aside id="side"></aside>
+<main>
+  <h1>Configurações</h1>
+  <p class="sub">Gerencie a sua conta.</p>
+  <section class="cartao"><h2>Conta</h2><dl class="dados" id="dados"></dl></section>
+  <section class="cartao"><h2>Sessão</h2><p>Saia da conta neste navegador.</p><button class="btn sec" id="sair">Sair da conta</button></section>
+  <section class="cartao risco"><h2>Excluir conta</h2>
+    <p>Isso apaga a sua conta e todos os seus projetos. Não dá para desfazer.</p>
+    <button class="btn perigo" id="excluir">Excluir minha conta</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+  </section>
+</main>
+<script src="/js/app.js"></script>
+<script>
+function limpar() { localStorage.removeItem('access'); localStorage.removeItem('refresh'); location.href = '/cadastro.html'; }
+(async () => {
+  const me = await montarSidebar('');
+  document.getElementById('dados').innerHTML =
+    '<dt>Nome</dt><dd>' + esc(nomeDe(me)) + '</dd><dt>Usuário</dt><dd>@' + esc(me.username) + '</dd><dt>E-mail</dt><dd>' + esc(me.email || 'Não informado') + '</dd>';
+})().catch(() => {});
+document.getElementById('sair').onclick = async () => {
+  const refresh = localStorage.getItem('refresh');
+  try { if (refresh) await api('/api/auth/logout/', { method: 'POST', body: JSON.stringify({ refresh }) }); } catch (e) {}
+  limpar();
+};
+const ex = document.getElementById('excluir'); let confirmando = false;
+ex.onclick = async () => {
+  if (!confirmando) { confirmando = true; ex.textContent = 'Clique de novo para confirmar'; return; }
+  try { await api('/api/auth/me/', { method: 'DELETE' }); limpar(); }
+  catch (e) { const er = document.getElementById('erro'); er.textContent = 'Não foi possível excluir a conta. Tente de novo.'; er.hidden = false; confirmando = false; ex.textContent = 'Excluir minha conta'; }
+};
+</script>
+</body>
+</html>

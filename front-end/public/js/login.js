@@ -1,32 +1,62 @@
 (function () {
   const { useState, useEffect, createElement: e } = React;
+  const API = 'http://localhost:8000';
 
   function Login({ onIrParaCadastro, onIrParaPerfil }) {
-    const [email, setEmail] = useState('');
+    const [usuario, setUsuario] = useState('');
     const [senha, setSenha] = useState('');
     const [mostrarSenha, setMostrarSenha] = useState(false);
-    const [lembrarEmail, setLembrarEmail] = useState(false);
+    const [lembrar, setLembrar] = useState(false);
     const [aviso, setAviso] = useState('');
+    const [enviando, setEnviando] = useState(false);
 
     useEffect(() => {
-      const emailSalvo = localStorage.getItem('emailLembrado');
-      if (emailSalvo) {
-        setEmail(emailSalvo);
-        setLembrarEmail(true);
+      const salvo = localStorage.getItem('usuarioLembrado');
+      if (salvo) {
+        setUsuario(salvo);
+        setLembrar(true);
       }
     }, []);
 
-    const handleSubmit = (event) => {
-      event.preventDefault();
-      if (lembrarEmail && email) {
-        localStorage.setItem('emailLembrado', email);
-      } else {
-        localStorage.removeItem('emailLembrado');
-      }
+    const irParaPerfil = () => {
       if (typeof onIrParaPerfil === 'function') {
         onIrParaPerfil();
       } else {
-        window.location.href = 'perfil.html';
+        window.location.href = 'meuperfil.html';
+      }
+    };
+
+    const handleSubmit = async (event) => {
+      event.preventDefault();
+      setAviso('');
+      if (lembrar && usuario) {
+        localStorage.setItem('usuarioLembrado', usuario);
+      } else {
+        localStorage.removeItem('usuarioLembrado');
+      }
+      setEnviando(true);
+      try {
+        const res = await fetch(API + '/api/token/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: usuario.replace(/^@/, '').trim(), password: senha }),
+        });
+        if (!res.ok) {
+          setAviso(
+            res.status === 401
+              ? 'Usuário/e-mail ou senha incorretos.'
+              : 'Erro no servidor (código ' + res.status + '). Confira se o Django foi reiniciado.'
+          );
+          return;
+        }
+        const dados = await res.json();
+        localStorage.setItem('access', dados.access);
+        localStorage.setItem('refresh', dados.refresh);
+        irParaPerfil();
+      } catch (err) {
+        setAviso('Não foi possível conectar ao servidor. Confira se o Django está rodando.');
+      } finally {
+        setEnviando(false);
       }
     };
 
@@ -43,20 +73,8 @@
             'div',
             null,
             e('span', { className: 'brand-kicker' }, 'SEU ESPAÇO CRIATIVO'),
-            e(
-              'h1',
-              { className: 'hero-heading' },
-              'Boas ideias',
-              e('br'),
-              'merecem',
-              e('br'),
-              'continuar.'
-            ),
-            e(
-              'p',
-              { className: 'hero-subtext' },
-              'Volte ao seu portfólio e dê o próximo passo na sua história criativa.'
-            ),
+            e('h1', { className: 'hero-heading' }, 'Boas ideias', e('br'), 'merecem', e('br'), 'continuar.'),
+            e('p', { className: 'hero-subtext' }, 'Volte ao seu portfólio e dê o próximo passo na sua história criativa.'),
             e(
               'div',
               { className: 'geometric-art', 'aria-hidden': 'true' },
@@ -65,11 +83,7 @@
               e('div', { className: 'shape-circle' })
             )
           ),
-          e(
-            'p',
-            { className: 'left-footer' },
-            'Um lugar para criar. Um espaço para ser você.'
-          )
+          e('p', { className: 'left-footer' }, 'Um lugar para criar. Um espaço para ser você.')
         ),
 
         e(
@@ -78,22 +92,6 @@
           e(
             'div',
             null,
-            e(
-              'button',
-              {
-                type: 'button',
-                className: 'top-badge-btn',
-                title: 'Ir para o perfil',
-                onClick: () => {
-                  if (typeof onIrParaPerfil === 'function') {
-                    onIrParaPerfil();
-                  } else {
-                    window.location.href = 'perfil.html';
-                  }
-                },
-              },
-              '↗'
-            ),
             e('span', { className: 'welcome-kicker' }, 'BEM-VINDO DE VOLTA'),
             e('h2', { className: 'login-title' }, 'Entre no seu espaço.'),
             e('p', { className: 'login-subtitle' }, 'Suas ideias esperam por você.'),
@@ -104,14 +102,15 @@
               e(
                 'div',
                 { className: 'input-group' },
-                e('label', { htmlFor: 'email' }, 'E-mail'),
+                e('label', { htmlFor: 'usuario' }, 'Usuário ou e-mail'),
                 e('input', {
-                  id: 'email',
-                  type: 'email',
+                  id: 'usuario',
+                  type: 'text',
                   className: 'input-control',
-                  placeholder: 'voce@exemplo.com',
-                  value: email,
-                  onChange: (ev) => setEmail(ev.target.value),
+                  placeholder: 'seu usuário ou e-mail',
+                  autoComplete: 'username',
+                  value: usuario,
+                  onChange: (ev) => setUsuario(ev.target.value),
                   required: true,
                 })
               ),
@@ -128,6 +127,7 @@
                     type: mostrarSenha ? 'text' : 'password',
                     className: 'input-control',
                     placeholder: 'Digite sua senha',
+                    autoComplete: 'current-password',
                     value: senha,
                     onChange: (ev) => setSenha(ev.target.value),
                     required: true,
@@ -152,9 +152,7 @@
                         strokeLinecap: 'round',
                         strokeLinejoin: 'round',
                       },
-                      e('path', {
-                        d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z',
-                      }),
+                      e('path', { d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z' }),
                       e('circle', { cx: '12', cy: '12', r: '3' })
                     )
                   )
@@ -169,29 +167,28 @@
                   { className: 'remember-label' },
                   e('input', {
                     type: 'checkbox',
-                    checked: lembrarEmail,
-                    onChange: (ev) => setLembrarEmail(ev.target.checked),
+                    checked: lembrar,
+                    onChange: (ev) => setLembrar(ev.target.checked),
                   }),
-                  'Lembrar meu e-mail'
+                  'Lembrar meu usuário'
                 ),
                 e(
                   'button',
                   {
                     type: 'button',
                     className: 'link-btn',
-                    onClick: () =>
-                      setAviso('Recuperação de senha indisponível nesta prévia.'),
+                    onClick: () => setAviso('Recuperação de senha ainda não está disponível.'),
                   },
                   'Esqueci minha senha'
                 )
               ),
 
-              aviso ? e('p', { className: 'feedback-msg' }, aviso) : null,
+              aviso ? e('p', { className: 'feedback-msg', role: 'alert' }, aviso) : null,
 
               e(
                 'button',
-                { type: 'submit', className: 'btn-entrar' },
-                e('span', null, 'Entrar'),
+                { type: 'submit', className: 'btn-entrar', disabled: enviando },
+                e('span', null, enviando ? 'Entrando…' : 'Entrar'),
                 e('span', { 'aria-hidden': 'true' }, '→')
               )
             ),
@@ -214,12 +211,6 @@
                 'Cadastre-se'
               )
             )
-          ),
-
-          e(
-            'p',
-            { className: 'right-footer' },
-            'Prévia interativa · O acesso abre o perfil apenas nesta sessão, sem autenticação real. Use dados fictícios. Apenas o e-mail pode ser lembrado neste navegador.'
           )
         )
       )
