@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<title>Contatos</title>
+</head>
+<body>
+<aside id="side"></aside>
+<main>
+  <h1>Contatos</h1>
+  <p class="sub">Como as pessoas encontram você e o seu trabalho.</p>
+  <div id="c"><p class="aviso">Carregando…</p></div>
+</main>
+<script src="/js/app.js"></script>
+<script>
+(async () => {
+  const c = document.getElementById('c');
+  try {
+    const me = await montarSidebar('contatos');
+    const ps = (await listarProjetos()).filter(p => p.link_repositorio);
+    c.innerHTML =
+      '<section class="cartao"><h2>E-mail</h2>' + (me.email
+        ? '<p>' + esc(me.email) + '</p><a class="btn" href="mailto:' + esc(me.email) + '">Enviar e-mail</a>'
+        : '<p>Nenhum e-mail cadastrado. Você pode adicionar um no seu perfil.</p>') + '</section>' +
+      '<section class="cartao"><h2>Repositórios</h2>' + (ps.length
+        ? ps.map(p => '<a class="linha" href="' + esc(p.link_repositorio) + '" target="_blank" rel="noopener"><span>' + esc(p.titulo) + '</span><small>' + esc(p.link_repositorio) + '</small></a>').join('')
+        : '<p>Você ainda não publicou projetos com repositório.</p>') + '</section>';
+  } catch (e) {
+    c.innerHTML = '<p class="aviso">Não foi possível carregar. <button onclick="location.reload()">Tentar de novo</button></p>';
+  }
+})();
+</script>
+</body>
+</html>
