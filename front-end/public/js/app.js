@@ -44,7 +44,7 @@ async function montarSidebar(ativo) {
   document.getElementById('side').innerHTML = `
     <div class="avatar" aria-hidden="true">${esc(iniciais(nome))}</div>
     <div class="nome">${esc(nome)}</div>
-    <nav>${link('projetos', '/projetos.html', 'Projetos')}${link('perfil', '/perfil.html', 'Perfil')}${link('contatos', '/contatos.html', 'Contatos')}</nav>
+    <nav>${link('projetos', '/in_projetos.html', 'Projetos')}${link('perfil', '/perfil.html', 'Perfil')}${link('contatos', '/contatos.html', 'Contatos')}</nav>
     <a class="cfg" href="#" aria-label="Configurações">${ICONE_CFG}</a>`;
   return me;
 }
