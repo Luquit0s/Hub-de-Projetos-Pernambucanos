@@ -43,33 +43,56 @@
       });
     };
 
-    const projetos = [
-      {
-        id: 1,
-        titulo: 'Identidade em movimento',
-        descricao:
-          'Um estudo de formas, ritmo e tipografia criado para marcas que querem ocupar novos espaços.',
-        imagem:
-          'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80',
-        isPlaceholder: false,
-      },
-      {
-        id: 2,
-        titulo: 'Nome do Projeto',
-        descricao:
-          'Projeto........................................................................................................................................',
-        imagem: null,
-        isPlaceholder: true,
-      },
-      {
-        id: 3,
-        titulo: 'Nome do Projeto',
-        descricao:
-          'Projeto........................................................................................................................................',
-        imagem: null,
-        isPlaceholder: true,
-      },
-    ];
+    const [projetos, setProjetos] = useState([]);
+
+    useEffect(() => {
+      api('/api/auth/me/')
+        .then((me) => {
+          if (!me) return;
+          setUsuario((p) => ({
+            ...p,
+            nomeCompleto: [me.first_name, me.last_name].filter(Boolean).join(' ') || me.username,
+            nomeUsuario: '@' + me.username,
+            nomeUsuarioCampo: '@' + me.username,
+            email: me.email || '',
+          }));
+        })
+        .catch(() => {});
+      listarProjetos()
+        .then((ps) =>
+          setProjetos(
+            ps.map((p) => ({
+              id: p.id,
+              titulo: p.titulo,
+              descricao: p.descricao,
+              imagem: null,
+              isPlaceholder: false,
+            }))
+          )
+        )
+        .catch(() => {});
+    }, []);
+
+    const salvar = async () => {
+      if (!editando) {
+        setEditando(true);
+        return;
+      }
+      const partes = usuario.nomeCompleto.trim().split(/\s+/);
+      try {
+        await api('/api/auth/me/', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            first_name: partes[0],
+            last_name: partes.slice(1).join(' '),
+            email: usuario.email,
+          }),
+        });
+        setEditando(false);
+      } catch (err) {
+        alert('Não foi possível salvar. Tente novamente.');
+      }
+    };
 
     return e(
       'div',
@@ -104,10 +127,7 @@
                 type: 'button',
                 className: `nav-item ${abaAtiva === 'projetos' ? 'active' : ''}`,
                 onClick: () => {
-                  setAbaAtiva('projetos');
-                  document
-                    .getElementById('secao-projetos')
-                    ?.scrollIntoView({ behavior: 'smooth' });
+                  window.location.href = '/in_projetos.html';
                 },
               },
               e('span', { className: 'dot' }),
@@ -131,7 +151,7 @@
               {
                 type: 'button',
                 className: `nav-item ${abaAtiva === 'contatos' ? 'active' : ''}`,
-                onClick: () => setAbaAtiva('contatos'),
+                onClick: () => { window.location.href = '/contatos.html'; },
               },
               e('span', { className: 'dot' }),
               'Contatos'
@@ -147,9 +167,9 @@
             {
               type: 'button',
               className: 'btn-settings',
-              title: 'Voltar para o início',
+              title: 'Configurações',
               onClick: () => {
-                window.location.href = 'index.html';
+                window.location.href = '/configuracoes.html';
               },
             },
             e(
@@ -188,7 +208,7 @@
             {
               type: 'button',
               className: `btn-editar ${editando ? 'salvando' : ''}`,
-              onClick: () => setEditando(!editando),
+              onClick: salvar,
             },
             e(
               'svg',
@@ -357,7 +377,8 @@
             'div',
             { className: 'section-header' },
             e('h2', { className: 'mono-title' }, 'Meus Projetos:'),
-            e('span', { className: 'badge-count' }, '3 Projetos Publicados')
+            e('a', { href: '/novo_projeto.html', className: 'btn-novo' }, '+ Novo projeto'),
+            e('span', { className: 'badge-count' }, `${projetos.length} ${projetos.length === 1 ? 'Projeto Publicado' : 'Projetos Publicados'}`)
           ),
           e(
             'div',
@@ -365,10 +386,10 @@
             projetos.map((proj) =>
               e(
                 'article',
-                { key: proj.id, className: 'projeto-card' },
+                { key: proj.id, className: 'projeto-card', style: { cursor: 'pointer' }, onClick: () => { window.location.href = '/projeto.html?id=' + proj.id; } },
                 e(
                   'div',
-                  { className: 'projeto-cover' },
+                  { className: 'projeto-cover', style: { background: gradiente({ id: proj.id }).slice(11) } },
                   proj.imagem
                     ? e('img', { src: proj.imagem, alt: proj.titulo })
                     : null

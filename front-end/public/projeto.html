@@ -22,7 +22,7 @@ const det = document.getElementById('det');
     document.title = p.titulo;
     const techs = (p.tecnologias || '').trim();
     det.innerHTML = `
-      <div class="banner" aria-hidden="true">${esc(p.titulo[0].toUpperCase())}</div>
+      <div class="banner" style="${gradiente(p)}" aria-hidden="true">${esc(p.titulo[0].toUpperCase())}</div>
       <div class="corpo">
         <a class="voltar" href="/in_projetos.html" aria-label="Voltar para projetos">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg>

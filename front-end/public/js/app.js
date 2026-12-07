@@ -2,7 +2,7 @@
 const API_URL = 'http://localhost:8000';
 // Chave onde o login (feito por outra pessoa) guarda o JWT
 const TOKEN_KEY = 'access';
-const LOGIN_PAGE = '/login.html';
+const LOGIN_PAGE = '/cadastro.html';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -18,7 +18,10 @@ async function api(path, opts = {}) {
     ...opts,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...opts.headers },
   });
-  if (res.status === 401) return irParaLogin();
+  if (res.status === 401) {
+    if (!opts._retry && await renovarToken()) return api(path, { ...opts, _retry: true });
+    return irParaLogin();
+  }
   if (!res.ok) throw new Error(`Erro ${res.status}`);
   return res.status === 204 ? null : res.json();
 }
@@ -44,10 +47,32 @@ async function montarSidebar(ativo) {
   document.getElementById('side').innerHTML = `
     <div class="avatar" aria-hidden="true">${esc(iniciais(nome))}</div>
     <div class="nome">${esc(nome)}</div>
-    <nav>${link('projetos', '/in_projetos.html', 'Projetos')}${link('perfil', '/perfil.html', 'Perfil')}${link('contatos', '/contatos.html', 'Contatos')}</nav>
-    <a class="cfg" href="#" aria-label="Configurações">${ICONE_CFG}</a>`;
+    <nav>${link('projetos', '/in_projetos.html', 'Projetos')}${link('perfil', '/meuperfil.html', 'Perfil')}${link('contatos', '/contatos.html', 'Contatos')}</nav>
+    <a class="cfg" href="/configuracoes.html" aria-label="Configurações">${ICONE_CFG}</a>`;
   return me;
 }
 
 // Capa: sem campo de imagem na API, usa bloco azul com a inicial
-const capaHtml = p => `<div class="capa" aria-hidden="true">${esc((p.titulo || '?')[0].toUpperCase())}</div>`;
+const GRADIENTES = ['linear-gradient(135deg,#5b45d6,#c4b5f5)', 'linear-gradient(135deg,#f7b955,#f2825a)', 'linear-gradient(135deg,#2f6f6a,#8fd1b8)', 'linear-gradient(135deg,#1c1c1c,#5b45d6)', 'linear-gradient(135deg,#456fd1,#9ab7ff)'];
+const gradiente = p => 'background:' + GRADIENTES[(p.id || 0) % GRADIENTES.length];
+const capaHtml = p => '<div class="capa" style="' + gradiente(p) + '" aria-hidden="true">' + esc((p.titulo || '?')[0].toUpperCase()) + '</div>';
+
+// Renova o token de acesso (expira em poucos minutos) usando o refresh
+async function renovarToken() {
+  const refresh = localStorage.getItem('refresh');
+  if (!refresh) return false;
+  try {
+    const r = await fetch(API_URL + '/api/token/refresh/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh: refresh }),
+    });
+    if (!r.ok) return false;
+    const d = await r.json();
+    localStorage.setItem(TOKEN_KEY, d.access);
+    if (d.refresh) localStorage.setItem('refresh', d.refresh);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}

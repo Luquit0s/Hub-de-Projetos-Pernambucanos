@@ -23,27 +23,56 @@
       }));
     };
 
-    const handleSubmit = (ev) => {
+    const handleSubmit = async (ev) => {
       ev.preventDefault();
-
       if (!formData.aceitouTermos) {
-        setErro(
-          'Você precisa concordar com os termos de uso e política de privacidade.'
-        );
+        setErro('Você precisa concordar com os termos de uso e política de privacidade.');
         return;
       }
-
       if (formData.senha !== formData.confirmarSenha) {
         setErro('As senhas não coincidem.');
         return;
       }
-
       setErro('');
-
-      if (typeof onIrParaPerfil === 'function') {
-        onIrParaPerfil();
-      } else {
-        window.location.href = 'perfil.html';
+      const API = 'http://localhost:8000';
+      const partes = formData.nomeCompleto.trim().split(/\s+/);
+      const username = formData.nomeUsuario.replace(/^@/, '').trim();
+      try {
+        const reg = await fetch(API + '/api/auth/register/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: username,
+            email: formData.email,
+            password: formData.senha,
+            first_name: partes[0],
+            last_name: partes.slice(1).join(' '),
+          }),
+        });
+        if (!reg.ok) {
+          const d = await reg.json().catch(() => ({}));
+          setErro(Object.values(d).flat().join(' ') || 'Não foi possível criar a conta.');
+          return;
+        }
+        const tk = await fetch(API + '/api/token/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, password: formData.senha }),
+        });
+        if (!tk.ok) {
+          setErro('Conta criada, mas não foi possível entrar. Use a tela de login.');
+          return;
+        }
+        const t = await tk.json();
+        localStorage.setItem('access', t.access);
+        localStorage.setItem('refresh', t.refresh);
+        if (typeof onIrParaPerfil === 'function') {
+          onIrParaPerfil();
+        } else {
+          window.location.href = 'meuperfil.html';
+        }
+      } catch (err) {
+        setErro('Não foi possível conectar ao servidor.');
       }
     };
 
