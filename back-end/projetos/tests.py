@@ -164,12 +164,22 @@ class ProjetoApiTests(APITestCase):
                 'username': 'novo-pesquisador',
                 'email': 'novo@example.com',
                 'password': 'senha-segura-123',
+                'first_name': 'Novo',
+                'last_name': 'Pesquisador',
+                'perfil': {
+                    'area_atuacao': 'Pesquisa',
+                    'localizacao': 'Recife',
+                },
             },
             format='json',
         )
 
         self.assertEqual(register_response.status_code, status.HTTP_201_CREATED)
         self.assertNotIn('password', register_response.data)
+        self.assertEqual(
+            register_response.data['perfil']['area_atuacao'],
+            'Pesquisa',
+        )
 
         login_response = self.client.post(
             reverse('token_obtain_pair'),
@@ -188,6 +198,61 @@ class ProjetoApiTests(APITestCase):
 
         self.assertEqual(me_response.status_code, status.HTTP_200_OK)
         self.assertEqual(me_response.data['email'], 'novo@example.com')
+        self.assertEqual(me_response.data['perfil']['localizacao'], 'Recife')
+
+    def test_user_can_update_profile_details(self):
+        response = self.client.patch(
+            reverse('current-user'),
+            {
+                'perfil': {
+                    'area_atuacao': 'Design',
+                    'sobre': 'Pesquisadora pernambucana.',
+                    'compartilhar_contato': True,
+                },
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['perfil']['area_atuacao'], 'Design')
+        self.assertEqual(
+            response.data['perfil']['sobre'],
+            'Pesquisadora pernambucana.',
+        )
+        self.assertTrue(response.data['perfil']['compartilhar_contato'])
+
+    def test_contacts_only_include_users_who_opted_in(self):
+        self.other_user.first_name = 'Pessoa'
+        self.other_user.last_name = 'Contato'
+        self.other_user.email = 'contato@example.com'
+        self.other_user.save()
+        self.other_user.perfil.telefone = '(81) 99999-9999'
+        self.other_user.perfil.compartilhar_contato = True
+        self.other_user.perfil.save()
+
+        private_user = get_user_model().objects.create_user(
+            username='privado',
+            email='privado@example.com',
+            password='senha-de-teste',
+        )
+
+        response = self.client.get(reverse('contatos'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['nome'], 'Pessoa Contato')
+        self.assertEqual(response.data[0]['email'], 'contato@example.com')
+        self.assertEqual(response.data[0]['telefone'], '(81) 99999-9999')
+        self.assertFalse(
+            any(item['username'] == private_user.username for item in response.data)
+        )
+
+    def test_contacts_endpoint_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+
+        response = self.client.get(reverse('contatos'))
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_user_can_edit_and_delete_own_account(self):
         response = self.client.patch(

@@ -1,28 +1,38 @@
 (function () {
   const { useState, useEffect, createElement: e } = React;
 
+  const iniciais = (nome) =>
+    nome.split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join('').toUpperCase() || '?';
+
+  function usuarioParaPerfil(user) {
+    const perfil = user.perfil || {};
+    const nomeCompleto = [user.first_name, user.last_name].filter(Boolean).join(' ');
+    const username = user.username || '';
+    return {
+      nomeCompleto,
+      nomeUsuario: username.startsWith('@') ? username : `@${username}`,
+      nomeUsuarioCampo: username,
+      profissaoTitulo: perfil.area_atuacao || 'Área de atuação não informada',
+      profissaoCampo: perfil.area_atuacao || '',
+      localizacao: perfil.localizacao || '',
+      email: user.email || '',
+      telefone: perfil.telefone || '',
+      site: perfil.site || '',
+      sobreHero: perfil.sobre || '',
+      sobreCampo: perfil.sobre || '',
+      compartilharContato: Boolean(perfil.compartilhar_contato),
+    };
+  }
+
   function Perfil() {
     const [abaAtiva, setAbaAtiva] = useState('perfil');
     const [editando, setEditando] = useState(false);
     const [mostrarUsuarioSidebar, setMostrarUsuarioSidebar] = useState(false);
-
-    const [usuario, setUsuario] = useState({
-      nomeCompleto: 'Maria Carolina',
-      nomeUsuario: '@MaCarol',
-      nomeUsuarioCampo: '@Macarol',
-      profissaoTitulo: 'Designer e Diretora de Artes',
-      profissaoCampo: 'Designer e diretora de arte',
-      localizacao: 'São Paulo, Brasil',
-      email: 'Marilia@gmail.design.com',
-      telefone: '+55 11 98765-4321',
-      site: 'www.analima.design.com.br',
-      sobreHero:
-        'Crio identidades, imagens e experiências digitais para projetos que valorizam clareza, personalidade e intenção.',
-      sobreCampo:
-        'Crio identidades, imagens e experiências digitais para projetos que',
-      avatar:
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-    });
+    const [usuario, setUsuario] = useState(usuarioParaPerfil({}));
+    const [projetos, setProjetos] = useState([]);
+    const [carregando, setCarregando] = useState(true);
+    const [salvando, setSalvando] = useState(false);
+    const [feedback, setFeedback] = useState('');
 
     useEffect(() => {
       const aoRolar = () => {
@@ -30,6 +40,35 @@
       };
       window.addEventListener('scroll', aoRolar);
       return () => window.removeEventListener('scroll', aoRolar);
+    }, []);
+
+    useEffect(() => {
+      let ativo = true;
+      Promise.all([
+        window.apiRequest('/api/auth/me/'),
+        window.apiRequest('/api/projetos/'),
+      ])
+        .then(([user, projetosDoUsuario]) => {
+          if (!ativo) return;
+          setUsuario(usuarioParaPerfil(user));
+          setProjetos(Array.isArray(projetosDoUsuario)
+            ? projetosDoUsuario
+            : projetosDoUsuario.results || []);
+        })
+        .catch((error) => {
+          if (!ativo) return;
+          if (error.status === 401) {
+            window.location.href = '/login.html';
+            return;
+          }
+          setFeedback(error.message || 'Não foi possível carregar o perfil.');
+        })
+        .finally(() => {
+          if (ativo) setCarregando(false);
+        });
+      return () => {
+        ativo = false;
+      };
     }, []);
 
     const handleChange = (campo) => (ev) => {
@@ -43,33 +82,47 @@
       });
     };
 
-    const projetos = [
-      {
-        id: 1,
-        titulo: 'Identidade em movimento',
-        descricao:
-          'Um estudo de formas, ritmo e tipografia criado para marcas que querem ocupar novos espaços.',
-        imagem:
-          'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80',
-        isPlaceholder: false,
-      },
-      {
-        id: 2,
-        titulo: 'Nome do Projeto',
-        descricao:
-          'Projeto........................................................................................................................................',
-        imagem: null,
-        isPlaceholder: true,
-      },
-      {
-        id: 3,
-        titulo: 'Nome do Projeto',
-        descricao:
-          'Projeto........................................................................................................................................',
-        imagem: null,
-        isPlaceholder: true,
-      },
-    ];
+    const alternarEdicao = async () => {
+      if (!editando) {
+        setFeedback('');
+        setEditando(true);
+        return;
+      }
+
+      setSalvando(true);
+      setFeedback('');
+      const [firstName, ...lastNameParts] = usuario.nomeCompleto.trim().split(/\s+/);
+      try {
+        const user = await window.apiRequest('/api/auth/me/', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            username: usuario.nomeUsuarioCampo,
+            email: usuario.email,
+            first_name: firstName || '',
+            last_name: lastNameParts.join(' '),
+            perfil: {
+              area_atuacao: usuario.profissaoCampo,
+              localizacao: usuario.localizacao,
+              telefone: usuario.telefone,
+              site: usuario.site,
+              sobre: usuario.sobreCampo,
+              compartilhar_contato: usuario.compartilharContato,
+            },
+          }),
+        });
+        setUsuario(usuarioParaPerfil(user));
+        setEditando(false);
+        setFeedback('Perfil salvo.');
+      } catch (error) {
+        if (error.status === 401) {
+          window.location.href = '/login.html';
+          return;
+        }
+        setFeedback(error.message || 'Não foi possível salvar o perfil.');
+      } finally {
+        setSalvando(false);
+      }
+    };
 
     return e(
       'div',
@@ -87,11 +140,11 @@
             {
               className: `sidebar-user ${mostrarUsuarioSidebar ? 'visible' : ''}`,
             },
-            e('img', {
-              src: usuario.avatar,
-              alt: usuario.nomeCompleto,
-              className: 'sidebar-avatar',
-            }),
+            e(
+              'div',
+              { className: 'sidebar-avatar', role: 'img', 'aria-label': usuario.nomeCompleto },
+              iniciais(usuario.nomeCompleto)
+            ),
             e('span', { className: 'sidebar-name' }, usuario.nomeCompleto)
           ),
 
@@ -131,7 +184,9 @@
               {
                 type: 'button',
                 className: `nav-item ${abaAtiva === 'contatos' ? 'active' : ''}`,
-                onClick: () => setAbaAtiva('contatos'),
+                onClick: () => {
+                  window.location.href = '/contatos.html';
+                },
               },
               e('span', { className: 'dot' }),
               'Contatos'
@@ -149,7 +204,7 @@
               className: 'btn-settings',
               title: 'Voltar para o início',
               onClick: () => {
-                window.location.href = 'index.html';
+                window.location.href = '/in_projetos.html';
               },
             },
             e(
@@ -188,7 +243,8 @@
             {
               type: 'button',
               className: `btn-editar ${editando ? 'salvando' : ''}`,
-              onClick: () => setEditando(!editando),
+              onClick: alternarEdicao,
+              disabled: salvando || carregando,
             },
             e(
               'svg',
@@ -209,9 +265,12 @@
                 d: 'M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
               })
             ),
-            editando ? 'Salvar' : 'Editar'
+            salvando ? 'Salvando…' : editando ? 'Salvar' : 'Editar'
           )
         ),
+        feedback
+          ? e('p', { className: 'profile-feedback', role: 'status' }, feedback)
+          : null,
 
         // BANNER DO PERFIL
         e(
@@ -220,11 +279,11 @@
           e(
             'div',
             { className: 'hero-left' },
-            e('img', {
-              src: usuario.avatar,
-              alt: usuario.nomeCompleto,
-              className: 'hero-avatar',
-            }),
+            e(
+              'div',
+              { className: 'hero-avatar', role: 'img', 'aria-label': usuario.nomeCompleto },
+              iniciais(usuario.nomeCompleto)
+            ),
             e('h2', { className: 'hero-name' }, usuario.nomeCompleto),
             e('span', { className: 'hero-handle' }, usuario.nomeUsuario)
           ),
@@ -235,13 +294,13 @@
               'div',
               null,
               e('h3', { className: 'hero-role' }, usuario.profissaoTitulo),
-              e('p', { className: 'hero-bio' }, usuario.sobreHero)
+              e('p', { className: 'hero-bio' }, usuario.sobreHero || 'Adicione uma apresentação ao seu perfil.')
             ),
             e(
               'div',
               { className: 'hero-meta' },
               e('span', null, usuario.email),
-              e('span', null, `${usuario.localizacao}.`)
+              usuario.localizacao ? e('span', null, usuario.localizacao) : null
             )
           )
         ),
@@ -345,6 +404,29 @@
                 onChange: handleChange('sobreCampo'),
                 readOnly: !editando,
               })
+            ),
+            e(
+              'label',
+              { className: 'contact-sharing-option full-width' },
+              e('input', {
+                type: 'checkbox',
+                checked: usuario.compartilharContato,
+                disabled: !editando,
+                onChange: (ev) => setUsuario((prev) => ({
+                  ...prev,
+                  compartilharContato: ev.target.checked,
+                })),
+              }),
+              e(
+                'span',
+                null,
+                'Compartilhar meus dados de contato com pessoas autenticadas',
+                e(
+                  'small',
+                  null,
+                  'Ao ativar, seu nome, usuário, e-mail, área, localização, telefone e site aparecem no diretório de contatos.'
+                )
+              )
             )
           )
         ),
@@ -357,38 +439,40 @@
             'div',
             { className: 'section-header' },
             e('h2', { className: 'mono-title' }, 'Meus Projetos:'),
-            e('span', { className: 'badge-count' }, '3 Projetos Publicados')
+            e(
+              'span',
+              { className: 'badge-count' },
+              `${projetos.length} ${projetos.length === 1 ? 'Projeto Publicado' : 'Projetos Publicados'}`
+            )
           ),
           e(
             'div',
             { className: 'projetos-grid' },
-            projetos.map((proj) =>
+            carregando
+              ? e('p', null, 'Carregando projetos…')
+              : projetos.length
+                ? projetos.map((proj) =>
               e(
                 'article',
                 { key: proj.id, className: 'projeto-card' },
-                e(
-                  'div',
-                  { className: 'projeto-cover' },
-                  proj.imagem
-                    ? e('img', { src: proj.imagem, alt: proj.titulo })
-                    : null
-                ),
+                e('div', { className: 'projeto-cover', 'aria-hidden': 'true' }, proj.titulo[0]?.toUpperCase() || '?'),
                 e(
                   'div',
                   { className: 'projeto-title-box' },
-                  e('h3', null, proj.titulo)
+                  e(
+                    'h3',
+                    null,
+                    e('a', { href: `/projeto.html?id=${encodeURIComponent(proj.id)}` }, proj.titulo)
+                  )
                 ),
                 e(
                   'div',
                   { className: 'projeto-desc-box' },
-                  e(
-                    'p',
-                    { className: proj.isPlaceholder ? 'placeholder-dots' : '' },
-                    proj.descricao
-                  )
+                  e('p', null, proj.descricao)
                 )
               )
-            )
+                )
+                : e('p', null, 'Você ainda não publicou nenhum projeto.')
           )
         )
       )

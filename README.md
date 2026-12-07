@@ -7,26 +7,42 @@ Este desafio visa solucionar a desconexão entre o conhecimento gerado nas unive
 
   Nós, integrantes da Capi+, decidimos assumir esse desafio por acreditar que esta problemática atualmente está precisando de mais visibilidade. Existem diversos projetos inovadores por todo Pernambuco, como por exemplo o EcoTuba — uma pesquisa que desenvolve sistemas de monitoramento de tubarões no estado, facilitando a identificação de suas localizações. Por conta dessa falta de visibilidade, consequentemente acaba sendo difícil os projetos serem desenvolvidos pela falta de investimento por parte das empresas.
 
-## Requisitos
-Para instalar e rodar este projeto você precisa:
+## Como rodar o projeto
 
-- Node.js (Ambiente de execução para Javascript)
-- Git (Caso vá clonar o repositório pelo terminal)
-- NPM (Gerenciador de pacotes instalado junto com o Node)
+Requisitos: Python 3.10+, Node.js e npm. Inicie cada servidor em um terminal
+separado, a partir da raiz do repositório.
 
-## Como rodar o Servidor
-Caso tenha baixado o arquivo ZIP, extraia-o. Se preferir clonar via GitHub, abra o terminal e digite:
+### Back-end (Django)
 
+```bash
+cd back-end
+python -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
-git clone <url-do-repositorio>
-```
-```
-cd Hub-de-Projetos-Pernambucanos
-```
-Instale as dependências do projeto (caso ainda não estejam instaladas):
 
-* npm install
-* npm start
+O comando acima usa a ativação do ambiente virtual no Linux/macOS. No Windows,
+ative-o com `.\venv\Scripts\Activate` no PowerShell.
+
+### Front-end
+
+```bash
+cd front-end
+npm install
+npm start
+```
+
+Abra `http://localhost:3000`. O front-end chama a API em
+`http://localhost:8000`; mantenha os dois servidores ativos. O Django permite
+por padrão as origens `http://localhost:3000` e `http://127.0.0.1:3000`.
+
+Para criar uma conta, use o link **Cadastre-se** na tela de login. Para entrar
+com uma conta existente, use o nome de usuário e a senha cadastrados.
+Na página de projetos, use **Criar projeto** para publicar um projeto. Para
+aparecer no diretório de contatos, abra seu perfil, clique em **Editar** e
+ative a opção de compartilhamento; ela fica desativada por padrão.
 
 ## Linguagems Utilizadas
 * Javascript (Backend e Frontend)

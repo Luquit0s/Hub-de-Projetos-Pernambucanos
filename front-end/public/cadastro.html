@@ -20,7 +20,7 @@
 </head>
 <body>
   <div id="root"></div>
-
+  <script src="js/api.js"></script>
   <script src="js/login.js"></script>
   <script src="js/cadastro.js"></script>
   <script>
@@ -28,7 +28,10 @@
       const { useState, createElement: e } = React;
 
       function App() {
-        const [tela, setTela] = useState('login'); // 'login' ou 'cadastro'
+        const inicio = new URLSearchParams(location.search).get('mode') === 'register'
+          ? 'cadastro'
+          : 'login';
+        const [tela, setTela] = useState(inicio);
 
         if (tela === 'cadastro') {
           return e(window.Cadastro, {

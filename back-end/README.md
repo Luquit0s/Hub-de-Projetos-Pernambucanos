@@ -111,6 +111,9 @@ Resposta `201 Created`:
 ```
 
 O campo `password` nunca é retornado. A senha deve ter pelo menos 8 caracteres e passar pelos validadores do Django.
+O cadastro também aceita os campos opcionais `first_name`, `last_name` e
+`perfil` (`area_atuacao`, `localizacao`, `telefone`, `site`, `sobre` e
+`compartilhar_contato`). O compartilhamento de contatos começa desativado.
 
 ### Login
 
@@ -175,7 +178,15 @@ Resposta `200 OK`:
   "username": "pesquisador",
   "email": "pesquisador@example.com",
   "first_name": "Ana",
-  "last_name": "Silva"
+  "last_name": "Silva",
+  "perfil": {
+    "area_atuacao": "",
+    "localizacao": "",
+    "telefone": "",
+    "site": "",
+    "sobre": "",
+    "compartilhar_contato": false
+  }
 }
 ```
 
@@ -194,11 +205,32 @@ Body:
 ```json
 {
   "first_name": "Maria",
-  "password": "nova-senha-123"
+  "password": "nova-senha-123",
+  "perfil": {
+    "area_atuacao": "Pesquisa",
+    "localizacao": "Recife",
+    "telefone": "(81) 99999-9999",
+    "site": "https://exemplo.com",
+    "sobre": "Pesquisadora pernambucana.",
+    "compartilhar_contato": true
+  }
 }
 ```
 
 Resposta `200 OK`: retorna os dados atualizados, sem a senha.
+O campo `compartilhar_contato` controla se os dados de contato aparecem para
+outras pessoas autenticadas no diretório. Ele vem desativado por padrão.
+
+### Listar contatos compartilhados
+
+```http
+GET /api/contatos/
+Authorization: Bearer <access-token>
+```
+
+Retorna somente outros usuários que ativaram `compartilhar_contato`. A resposta
+inclui nome, usuário, e-mail, área de atuação, localização, telefone e site;
+perfis que não autorizaram o compartilhamento não são incluídos.
 
 ### Excluir usuário autenticado
 

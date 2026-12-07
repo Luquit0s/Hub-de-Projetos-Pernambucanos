@@ -2,31 +2,45 @@
   const { useState, useEffect, createElement: e } = React;
 
   function Login({ onIrParaCadastro, onIrParaPerfil }) {
-    const [email, setEmail] = useState('');
+    const [username, setUsername] = useState('');
     const [senha, setSenha] = useState('');
     const [mostrarSenha, setMostrarSenha] = useState(false);
-    const [lembrarEmail, setLembrarEmail] = useState(false);
+    const [lembrarUsuario, setLembrarUsuario] = useState(false);
     const [aviso, setAviso] = useState('');
+    const [enviando, setEnviando] = useState(false);
 
     useEffect(() => {
-      const emailSalvo = localStorage.getItem('emailLembrado');
-      if (emailSalvo) {
-        setEmail(emailSalvo);
-        setLembrarEmail(true);
+      const usuarioSalvo = localStorage.getItem('usuarioLembrado');
+      if (usuarioSalvo) {
+        setUsername(usuarioSalvo);
+        setLembrarUsuario(true);
       }
     }, []);
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
       event.preventDefault();
-      if (lembrarEmail && email) {
-        localStorage.setItem('emailLembrado', email);
+      setEnviando(true);
+      setAviso('');
+      if (lembrarUsuario && username) {
+        localStorage.setItem('usuarioLembrado', username);
       } else {
-        localStorage.removeItem('emailLembrado');
+        localStorage.removeItem('usuarioLembrado');
       }
-      if (typeof onIrParaPerfil === 'function') {
-        onIrParaPerfil();
-      } else {
-        window.location.href = 'perfil.html';
+      try {
+        const tokens = await window.apiRequest('/api/token/', {
+          method: 'POST',
+          auth: false,
+          body: JSON.stringify({ username, password: senha }),
+        });
+        localStorage.setItem('access', tokens.access);
+        localStorage.setItem('refresh', tokens.refresh);
+        window.location.href = '/in_projetos.html';
+      } catch (error) {
+        setAviso(error.status
+          ? error.message
+          : 'Não foi possível conectar à API. Verifique se o backend está rodando.');
+      } finally {
+        setEnviando(false);
       }
     };
 
@@ -96,7 +110,7 @@
             ),
             e('span', { className: 'welcome-kicker' }, 'BEM-VINDO DE VOLTA'),
             e('h2', { className: 'login-title' }, 'Entre no seu espaço.'),
-            e('p', { className: 'login-subtitle' }, 'Suas ideias esperam por você.'),
+            e('p', { className: 'login-subtitle' }, 'Use seu nome de usuário e senha.'),
 
             e(
               'form',
@@ -104,14 +118,15 @@
               e(
                 'div',
                 { className: 'input-group' },
-                e('label', { htmlFor: 'email' }, 'E-mail'),
+                e('label', { htmlFor: 'username' }, 'Nome de usuário'),
                 e('input', {
-                  id: 'email',
-                  type: 'email',
+                  id: 'username',
+                  type: 'text',
                   className: 'input-control',
-                  placeholder: 'voce@exemplo.com',
-                  value: email,
-                  onChange: (ev) => setEmail(ev.target.value),
+                  autoComplete: 'username',
+                  placeholder: 'Seu nome de usuário',
+                  value: username,
+                  onChange: (ev) => setUsername(ev.target.value),
                   required: true,
                 })
               ),
@@ -127,6 +142,7 @@
                     id: 'senha',
                     type: mostrarSenha ? 'text' : 'password',
                     className: 'input-control',
+                    autoComplete: 'current-password',
                     placeholder: 'Digite sua senha',
                     value: senha,
                     onChange: (ev) => setSenha(ev.target.value),
@@ -169,10 +185,10 @@
                   { className: 'remember-label' },
                   e('input', {
                     type: 'checkbox',
-                    checked: lembrarEmail,
-                    onChange: (ev) => setLembrarEmail(ev.target.checked),
+                    checked: lembrarUsuario,
+                    onChange: (ev) => setLembrarUsuario(ev.target.checked),
                   }),
-                  'Lembrar meu e-mail'
+                  'Lembrar meu usuário'
                 ),
                 e(
                   'button',
@@ -180,7 +196,7 @@
                     type: 'button',
                     className: 'link-btn',
                     onClick: () =>
-                      setAviso('Recuperação de senha indisponível nesta prévia.'),
+                      setAviso('Recuperação de senha ainda não está disponível.'),
                   },
                   'Esqueci minha senha'
                 )
@@ -190,8 +206,8 @@
 
               e(
                 'button',
-                { type: 'submit', className: 'btn-entrar' },
-                e('span', null, 'Entrar'),
+                { type: 'submit', className: 'btn-entrar', disabled: enviando },
+                e('span', null, enviando ? 'Entrando…' : 'Entrar'),
                 e('span', { 'aria-hidden': 'true' }, '→')
               )
             ),
@@ -219,7 +235,7 @@
           e(
             'p',
             { className: 'right-footer' },
-            'Prévia interativa · O acesso abre o perfil apenas nesta sessão, sem autenticação real. Use dados fictícios. Apenas o e-mail pode ser lembrado neste navegador.'
+            'Sua conta e seus dados são autenticados pela API do Hub.'
           )
         )
       )

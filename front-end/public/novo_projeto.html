@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar projeto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<aside id="side"></aside>
+<main>
+  <a class="back-link" href="/in_projetos.html">← Voltar aos projetos</a>
+  <h1>Criar projeto</h1>
+  <p class="page-intro">Apresente seu trabalho para a comunidade.</p>
+  <form class="project-form" id="project-form">
+    <label for="titulo">Título</label>
+    <input id="titulo" name="titulo" maxlength="255" required>
+
+    <label for="descricao">Descrição</label>
+    <textarea id="descricao" name="descricao" rows="6" required></textarea>
+
+    <label for="tecnologias">Tecnologias</label>
+    <textarea id="tecnologias" name="tecnologias" rows="3" placeholder="Ex.: Python, Django, React" required></textarea>
+
+    <label for="link_repositorio">Link do repositório</label>
+    <input id="link_repositorio" name="link_repositorio" type="url" placeholder="https://github.com/usuario/projeto" required>
+
+    <p id="form-feedback" class="form-feedback" role="alert" aria-live="polite"></p>
+    <button class="button-primary" id="submit-project" type="submit">Publicar projeto</button>
+  </form>
+</main>
+<script src="/js/api.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/novo_projeto.js"></script>
+</body>
+</html>

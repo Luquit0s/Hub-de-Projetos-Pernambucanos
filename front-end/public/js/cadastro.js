@@ -1,7 +1,7 @@
 (function () {
   const { useState, createElement: e } = React;
 
-  function Cadastro({ onVoltarLogin, onIrParaPerfil }) {
+  function Cadastro({ onVoltarLogin }) {
     const [formData, setFormData] = useState({
       nomeCompleto: '',
       nomeUsuario: '',
@@ -13,6 +13,7 @@
     });
 
     const [erro, setErro] = useState('');
+    const [enviando, setEnviando] = useState(false);
 
     const handleChange = (campo) => (ev) => {
       const valor =
@@ -23,7 +24,7 @@
       }));
     };
 
-    const handleSubmit = (ev) => {
+    const handleSubmit = async (ev) => {
       ev.preventDefault();
 
       if (!formData.aceitouTermos) {
@@ -39,11 +40,39 @@
       }
 
       setErro('');
+      setEnviando(true);
+      const [firstName, ...lastNameParts] = formData.nomeCompleto.trim().split(/\s+/);
 
-      if (typeof onIrParaPerfil === 'function') {
-        onIrParaPerfil();
-      } else {
-        window.location.href = 'perfil.html';
+      try {
+        await window.apiRequest('/api/auth/register/', {
+          method: 'POST',
+          auth: false,
+          body: JSON.stringify({
+            username: formData.nomeUsuario,
+            email: formData.email,
+            first_name: firstName,
+            last_name: lastNameParts.join(' '),
+            password: formData.senha,
+            perfil: { area_atuacao: formData.areaAtuacao },
+          }),
+        });
+        const tokens = await window.apiRequest('/api/token/', {
+          method: 'POST',
+          auth: false,
+          body: JSON.stringify({
+            username: formData.nomeUsuario,
+            password: formData.senha,
+          }),
+        });
+        localStorage.setItem('access', tokens.access);
+        localStorage.setItem('refresh', tokens.refresh);
+        window.location.href = '/in_projetos.html';
+      } catch (error) {
+        setErro(error.status
+          ? error.message
+          : 'Não foi possível conectar à API. Verifique se o backend está rodando.');
+      } finally {
+        setEnviando(false);
       }
     };
 
@@ -117,7 +146,7 @@
                   id: 'nomeUsuario',
                   type: 'text',
                   className: 'input-control',
-                  placeholder: '@seunome',
+                  placeholder: 'seunome',
                   value: formData.nomeUsuario,
                   onChange: handleChange('nomeUsuario'),
                   required: true,
@@ -200,12 +229,12 @@
               )
             ),
 
-            erro ? e('p', { className: 'feedback-erro' }, erro) : null,
+            erro ? e('p', { className: 'feedback-erro', role: 'alert' }, erro) : null,
 
             e(
               'button',
-              { type: 'submit', className: 'btn-criar' },
-              'Criar minha conta'
+              { type: 'submit', className: 'btn-criar', disabled: enviando },
+              enviando ? 'Criando conta…' : 'Criar minha conta'
             )
           ),
 

@@ -54,6 +54,11 @@ body {
   border-radius: 50%;
   object-fit: cover;
   margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+  background: #d6d6d6;
+  color: #181818;
+  font-weight: 700;
 }
 
 .sidebar-name {
@@ -190,6 +195,16 @@ body {
   border-radius: 50%;
   object-fit: cover;
   margin-bottom: 12px;
+  display: grid;
+  place-items: center;
+  background: #d6d6d6;
+  color: #181818;
+  font-weight: 700;
+}
+
+.profile-feedback {
+  margin: 0 42px;
+  color: #333333;
 }
 
 .hero-name {
@@ -322,6 +337,40 @@ body {
 .field-box textarea {
   min-height: 86px;
   resize: vertical;
+}
+
+.contact-sharing-option {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #eaeaea;
+  border-radius: 10px;
+  color: #333;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.contact-sharing-option input {
+  margin: 3px 0 0;
+  accent-color: #181818;
+}
+
+.contact-sharing-option input:disabled {
+  cursor: not-allowed;
+}
+
+.contact-sharing-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contact-sharing-option small {
+  color: #777;
+  font-size: 12px;
 }
 
 /* MEUS PROJETOS */

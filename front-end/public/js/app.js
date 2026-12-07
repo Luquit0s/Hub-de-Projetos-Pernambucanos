@@ -1,6 +1,3 @@
-// Ajuste se o Django rodar em outra porta
-const API_URL = 'http://localhost:8000';
-// Chave onde o login (feito por outra pessoa) guarda o JWT
 const TOKEN_KEY = 'access';
 const LOGIN_PAGE = '/login.html';
 
@@ -14,13 +11,12 @@ function irParaLogin() {
 async function api(path, opts = {}) {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return irParaLogin();
-  const res = await fetch(API_URL + path, {
-    ...opts,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...opts.headers },
-  });
-  if (res.status === 401) return irParaLogin();
-  if (!res.ok) throw new Error(`Erro ${res.status}`);
-  return res.status === 204 ? null : res.json();
+  try {
+    return await window.apiRequest(path, { ...opts, auth: true });
+  } catch (error) {
+    if (error.status === 401) return irParaLogin();
+    throw error;
+  }
 }
 
 async function listarProjetos() {
@@ -32,7 +28,7 @@ function nomeDe(u) {
   return [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username;
 }
 
-const iniciais = n => n.split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase();
+const iniciais = n => n.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?';
 
 const ICONE_CFG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 

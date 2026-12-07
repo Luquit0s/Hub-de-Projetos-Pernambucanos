@@ -1,4 +1,5 @@
 from rest_framework import status
+from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -7,7 +8,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.http import HttpResponse
 
-from setup.serializers import UserSerializer
+from projetos.models import PerfilUsuario
+from setup.serializers import ContatoSerializer, UserSerializer
 
 
 def ping(request):
@@ -70,3 +72,17 @@ class LogoutView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ContatosView(ListAPIView):
+    permission_classes = (IsAuthenticated,)
+    serializer_class = ContatoSerializer
+
+    def get_queryset(self):
+        return (
+            PerfilUsuario.objects
+            .filter(compartilhar_contato=True)
+            .exclude(user=self.request.user)
+            .select_related('user')
+            .order_by('user__first_name', 'user__last_name', 'user__username')
+        )

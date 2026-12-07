@@ -11,7 +11,10 @@
 <body>
 <aside id="side"></aside>
 <main>
-  <h1>Ideias com Intenção</h1>
+  <header class="page-heading">
+    <h1>Ideias com Intenção</h1>
+    <a class="button-primary" href="/novo_projeto.html">Criar projeto</a>
+  </header>
   <div class="busca">
     <input id="q" type="search" placeholder="Busque por um projeto" aria-label="Buscar projeto">
     <div class="chips" id="chips">
@@ -22,6 +25,7 @@
   </div>
   <div class="lista" id="lista"><p class="aviso">Carregando projetos…</p></div>
 </main>
+<script src="/js/api.js"></script>
 <script src="/js/app.js"></script>
 <script>
 let todos = [], filtro = '';
