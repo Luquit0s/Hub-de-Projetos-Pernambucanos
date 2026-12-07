@@ -4,7 +4,7 @@ Backend REST desenvolvido com Django, Django REST Framework e JWT. A API permite
 
 ## Tecnologias
 
-- Python 3.10+
+- Python 3.12+
 - Django 6.1
 - Django REST Framework
 - Simple JWT
@@ -13,17 +13,36 @@ Backend REST desenvolvido com Django, Django REST Framework e JWT. A API permite
 
 ## Executando o backend
 
-No PowerShell:
+Execute os comandos a partir da raiz do repositório. Django 6.1 requer Python
+3.12 ou superior.
+
+### Linux ou macOS
+
+```bash
+cd back-end
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py runserver
+```
+
+### Windows (PowerShell)
 
 ```powershell
 cd back-end
-python -m venv venv
-.\venv\Scripts\Activate
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python manage.py migrate
 python manage.py runserver
 ```
+
+Copie `.env.example` somente na primeira execução; se já existir um `.env`,
+mantenha-o para não sobrescrever suas configurações. O arquivo `.env` é local
+e não deve ser enviado ao Git.
 
 A API ficará disponível em:
 
